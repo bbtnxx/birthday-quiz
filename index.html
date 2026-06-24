@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How Well Do You Know Malkhaz?</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <canvas id="confetti-canvas"></canvas>
+
+    <div class="container">
+        <!-- Landing Screen -->
+        <div id="landing" class="screen active">
+            <div class="landing-content">
+                <div class="cake-emoji">🎂</div>
+                <h1>How Well Do You Know<br><span class="highlight">Malkhaz</span>?</h1>
+                <p class="subtitle">It's my birthday and you're about to find out if you actually know me or have been faking it this whole time.</p>
+                <p class="question-count">20 questions. 1 correct answer each. No googling. No mercy.</p>
+                <div class="name-input-wrapper">
+                    <input type="text" id="player-name" placeholder="Enter your name, brave soul..." maxlength="30">
+                </div>
+                <button id="start-btn" class="btn btn-primary" disabled>Let's Go!</button>
+            </div>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz" class="screen">
+            <div class="quiz-header">
+                <div class="progress-info">
+                    <span id="question-number">1/20</span>
+                    <span id="score-display">Score: 0</span>
+                </div>
+                <div class="progress-bar">
+                    <div id="progress-fill" class="progress-fill"></div>
+                </div>
+            </div>
+
+            <div id="question-card" class="question-card">
+                <h2 id="question-text"></h2>
+                <div id="options" class="options"></div>
+            </div>
+
+            <div id="feedback" class="feedback hidden">
+                <div id="feedback-icon" class="feedback-icon"></div>
+                <p id="feedback-text"></p>
+                <button id="next-btn" class="btn btn-secondary">Next Question</button>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results" class="screen">
+            <div class="results-content">
+                <div id="results-emoji" class="results-emoji"></div>
+                <h1 id="results-title"></h1>
+                <div id="results-score" class="results-score"></div>
+                <p id="results-message"></p>
+                <div id="results-bar-wrapper" class="results-bar-wrapper">
+                    <div class="results-bar">
+                        <div id="results-bar-fill" class="results-bar-fill"></div>
+                    </div>
+                </div>
+                <button id="restart-btn" class="btn btn-primary">Try Again (You'll Need It)</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="questions.js"></script>
+    <script src="confetti.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
