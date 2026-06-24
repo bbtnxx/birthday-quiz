@@ -7,19 +7,458 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #7c3aed;
+            --primary-light: #a78bfa;
+            --accent: #ec4899;
+            --success: #10b981;
+            --error: #ef4444;
+            --bg: #0a0015;
+            --bg-card: rgba(255,255,255,0.05);
+            --bg-card-hover: rgba(255,255,255,0.08);
+            --text: #f5f3ff;
+            --text-muted: #b0a6c9;
+            --border: rgba(255,255,255,0.1);
+            --border-strong: rgba(255,255,255,0.15);
+            --glow: rgba(124,58,237,0.4);
+            --font-display: 'Fredoka', 'Trebuchet MS', system-ui, sans-serif;
+            --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(800px circle at 30% 20%, rgba(124,58,237,0.18), transparent 50%),
+                radial-gradient(600px circle at 70% 60%, rgba(236,72,153,0.14), transparent 50%),
+                radial-gradient(500px circle at 50% 90%, rgba(59,130,246,0.1), transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+            animation: bgShift 20s ease-in-out infinite alternate;
+        }
+
+        @keyframes bgShift {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.05); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .bg-orbs { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+        .bg-orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.35; animation: orbFloat 18s ease-in-out infinite; }
+        .bg-orb:nth-child(1) { width: 300px; height: 300px; background: var(--primary); top: -100px; left: -50px; }
+        .bg-orb:nth-child(2) { width: 250px; height: 250px; background: var(--accent); bottom: -80px; right: -60px; animation-delay: -5s; animation-duration: 22s; }
+        .bg-orb:nth-child(3) { width: 200px; height: 200px; background: #3b82f6; top: 40%; right: -100px; animation-delay: -10s; animation-duration: 20s; }
+
+        @keyframes orbFloat {
+            0%, 100% { transform: translate(0,0) scale(1); }
+            25% { transform: translate(30px,-40px) scale(1.1); }
+            50% { transform: translate(-20px,20px) scale(0.9); }
+            75% { transform: translate(40px,30px) scale(1.05); }
+        }
+
+        #confetti-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1000; }
+
+        .container {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 24px 20px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Screens — hidden by default */
+        .screen { display: none; width: 100%; }
+        .screen.active { display: block; animation: fadeSlideIn 0.5s cubic-bezier(0.22,1,0.36,1); }
+
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(30px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(50px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.3); }
+            60% { transform: scale(1.08); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            15% { transform: translateX(-12px) rotate(-1deg); }
+            30% { transform: translateX(10px) rotate(1deg); }
+            45% { transform: translateX(-8px); }
+            60% { transform: translateX(6px); }
+            75% { transform: translateX(-3px); }
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-18px); }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            33% { transform: translateY(-10px) rotate(3deg); }
+            66% { transform: translateY(5px) rotate(-2deg); }
+        }
+        @keyframes shimmer {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+        @keyframes glow-pulse {
+            0%, 100% { box-shadow: 0 0 20px var(--glow), 0 0 40px rgba(124,58,237,0.1); }
+            50% { box-shadow: 0 0 40px var(--glow), 0 0 80px rgba(124,58,237,0.2); }
+        }
+
+        /* ============ LANDING ============ */
+        .landing-content { text-align: center; }
+
+        .landing-decor { display: flex; justify-content: center; gap: 16px; margin-bottom: 8px; font-size: 32px; }
+        .landing-decor span { animation: float 3s ease-in-out infinite; }
+        .landing-decor span:nth-child(2) { animation-delay: -0.5s; }
+        .landing-decor span:nth-child(3) { animation-delay: -1s; }
+        .landing-decor span:nth-child(4) { animation-delay: -1.5s; }
+        .landing-decor span:nth-child(5) { animation-delay: -2s; }
+
+        .cake-emoji {
+            font-size: 90px;
+            animation: bounce 2s ease-in-out infinite;
+            margin-bottom: 24px;
+            filter: drop-shadow(0 10px 30px rgba(236,72,153,0.3));
+        }
+
+        .landing-content h1 {
+            font-family: var(--font-display);
+            font-size: clamp(2.2rem, 7vw, 3.8rem);
+            font-weight: 700;
+            line-height: 1.15;
+            margin-bottom: 20px;
+        }
+
+        .highlight {
+            background: linear-gradient(135deg, #a78bfa, #ec4899, #f59e0b, #a78bfa);
+            background-size: 300% 100%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: shimmer 4s ease-in-out infinite;
+        }
+
+        .subtitle { color: var(--text-muted); font-size: 1.1rem; line-height: 1.7; max-width: 480px; margin: 0 auto 16px; }
+
+        .question-count {
+            display: inline-block;
+            background: rgba(124,58,237,0.15);
+            border: 1px solid rgba(124,58,237,0.3);
+            border-radius: 100px;
+            padding: 8px 24px;
+            color: var(--primary-light);
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 36px;
+        }
+
+        .name-input-wrapper { margin-bottom: 28px; }
+
+        #player-name {
+            background: rgba(255,255,255,0.06);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 2px solid var(--border-strong);
+            border-radius: 16px;
+            padding: 18px 28px;
+            font-size: 1.1rem;
+            color: var(--text);
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+            font-family: var(--font-body);
+            transition: all 0.4s cubic-bezier(0.22,1,0.36,1);
+            outline: none;
+        }
+        #player-name::placeholder { color: rgba(176,166,201,0.6); }
+        #player-name:focus {
+            border-color: var(--primary);
+            background: rgba(124,58,237,0.08);
+            box-shadow: 0 0 30px var(--glow), 0 0 60px rgba(124,58,237,0.1);
+            transform: scale(1.02);
+        }
+
+        /* ============ BUTTONS ============ */
+        .btn {
+            font-family: var(--font-display);
+            font-size: 1.15rem;
+            font-weight: 600;
+            padding: 18px 52px;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.22,1,0.36,1);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+            transition: left 0.5s;
+        }
+        .btn:hover::after { left: 100%; }
+        .btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none !important; }
+        .btn:disabled::after { display: none; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), #9333ea, var(--accent));
+            background-size: 200% 200%;
+            color: white;
+            box-shadow: 0 8px 32px var(--glow), 0 2px 8px rgba(0,0,0,0.3);
+            animation: glow-pulse 3s ease-in-out infinite;
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 12px 40px var(--glow), 0 4px 12px rgba(0,0,0,0.4);
+        }
+        .btn-primary:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.06);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            color: var(--text);
+            border: 2px solid var(--border-strong);
+        }
+        .btn-secondary:hover {
+            border-color: var(--primary);
+            background: rgba(124,58,237,0.12);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px var(--glow);
+        }
+
+        /* ============ QUIZ ============ */
+        .quiz-header { margin-bottom: 28px; }
+        .progress-info { display: flex; justify-content: space-between; margin-bottom: 12px; font-weight: 600; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        #question-number { color: var(--primary-light); }
+        #score-display { color: var(--text-muted); }
+
+        .progress-bar { height: 6px; background: rgba(255,255,255,0.06); border-radius: 10px; overflow: hidden; }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent), #f59e0b);
+            background-size: 200% 100%;
+            border-radius: 10px;
+            transition: width 0.6s cubic-bezier(0.22,1,0.36,1);
+            width: 0%;
+            animation: shimmer 3s linear infinite;
+            box-shadow: 0 0 12px rgba(236,72,153,0.3);
+        }
+
+        .question-card {
+            background: rgba(255,255,255,0.04);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 40px 36px;
+            animation: slideIn 0.4s cubic-bezier(0.22,1,0.36,1);
+            position: relative;
+            overflow: hidden;
+        }
+        .question-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--accent), #f59e0b);
+            opacity: 0.8;
+        }
+        .question-card h2 {
+            font-family: var(--font-display);
+            font-size: 1.45rem;
+            font-weight: 600;
+            margin-bottom: 32px;
+            line-height: 1.45;
+        }
+
+        .options { display: flex; flex-direction: column; gap: 14px; }
+
+        .option-btn {
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 18px 22px;
+            text-align: left;
+            font-size: 1rem;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.22,1,0.36,1);
+            font-family: var(--font-body);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+        .option-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(124,58,237,0.1), rgba(236,72,153,0.05));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .option-btn:hover:not(:disabled)::before { opacity: 1; }
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--primary-light);
+            transform: translateX(8px) scale(1.01);
+            box-shadow: 0 4px 20px rgba(124,58,237,0.15);
+        }
+
+        .option-letter {
+            background: rgba(255,255,255,0.06);
+            border: 2px solid rgba(255,255,255,0.12);
+            width: 40px; height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+            transition: all 0.3s cubic-bezier(0.22,1,0.36,1);
+            position: relative;
+            z-index: 1;
+        }
+        .option-btn span:not(.option-letter) { position: relative; z-index: 1; }
+        .option-btn:hover:not(:disabled) .option-letter {
+            border-color: var(--primary);
+            background: rgba(124,58,237,0.25);
+            transform: scale(1.1);
+        }
+
+        .option-btn.correct {
+            border-color: var(--success);
+            background: rgba(16,185,129,0.12);
+            box-shadow: 0 0 30px rgba(16,185,129,0.2), inset 0 0 30px rgba(16,185,129,0.05);
+        }
+        .option-btn.correct .option-letter {
+            background: var(--success); border-color: var(--success); color: white;
+            box-shadow: 0 0 20px rgba(16,185,129,0.4); transform: scale(1.15);
+        }
+
+        .option-btn.wrong {
+            border-color: var(--error);
+            background: rgba(239,68,68,0.12);
+            animation: shake 0.6s cubic-bezier(0.36,0.07,0.19,0.97);
+            box-shadow: 0 0 30px rgba(239,68,68,0.2), inset 0 0 30px rgba(239,68,68,0.05);
+        }
+        .option-btn.wrong .option-letter {
+            background: var(--error); border-color: var(--error); color: white;
+            box-shadow: 0 0 20px rgba(239,68,68,0.4);
+        }
+
+        .option-btn:disabled { cursor: default; }
+        .option-btn:disabled:not(.correct):not(.wrong) { opacity: 0.3; }
+
+        /* ============ FEEDBACK ============ */
+        .feedback {
+            text-align: center;
+            margin-top: 28px;
+            animation: popIn 0.5s cubic-bezier(0.22,1,0.36,1);
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 32px 28px;
+        }
+        .feedback.hidden { display: none; }
+        .feedback-icon { font-size: 56px; margin-bottom: 16px; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.3)); }
+        .feedback p { font-size: 1.1rem; font-weight: 500; margin-bottom: 28px; line-height: 1.6; color: var(--text-muted); max-width: 480px; margin-left: auto; margin-right: auto; }
+
+        .feedback.success { border-color: rgba(16,185,129,0.3); background: rgba(16,185,129,0.06); }
+        .feedback.success p { color: #6ee7b7; }
+        .feedback.error { border-color: rgba(239,68,68,0.3); background: rgba(239,68,68,0.06); }
+        .feedback.error p { color: #fca5a5; }
+
+        /* ============ RESULTS ============ */
+        .results-content { text-align: center; animation: popIn 0.7s cubic-bezier(0.22,1,0.36,1); }
+        .results-emoji { font-size: 110px; margin-bottom: 24px; animation: float 3s ease-in-out infinite; filter: drop-shadow(0 10px 30px rgba(0,0,0,0.3)); }
+        .results-content h1 { font-family: var(--font-display); font-size: clamp(1.8rem, 5vw, 2.8rem); font-weight: 700; margin-bottom: 20px; line-height: 1.3; }
+        .results-score {
+            font-family: var(--font-display);
+            font-size: 4rem; font-weight: 700;
+            background: linear-gradient(135deg, #a78bfa, #ec4899, #f59e0b);
+            background-size: 200% 100%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: shimmer 3s ease-in-out infinite;
+            margin-bottom: 20px;
+        }
+        .results-message { color: var(--text-muted); font-size: 1.15rem; line-height: 1.7; max-width: 500px; margin: 0 auto 36px; }
+        .results-bar-wrapper { max-width: 420px; margin: 0 auto 40px; }
+        .results-bar { height: 16px; background: rgba(255,255,255,0.06); border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+        .results-bar-fill { height: 100%; border-radius: 10px; transition: width 1.8s cubic-bezier(0.22,1,0.36,1); width: 0%; box-shadow: 0 0 20px var(--glow); }
+
+        /* ============ SCROLLBAR ============ */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+
+        /* ============ RESPONSIVE ============ */
+        @media (max-width: 600px) {
+            .container { padding: 16px 14px; }
+            .question-card { padding: 28px 20px; border-radius: 20px; }
+            .question-card h2 { font-size: 1.2rem; }
+            .btn { padding: 16px 40px; font-size: 1.05rem; }
+            .cake-emoji { font-size: 64px; }
+            .option-btn { padding: 14px 16px; font-size: 0.95rem; border-radius: 14px; }
+            .option-letter { width: 36px; height: 36px; }
+            .feedback { padding: 24px 20px; }
+            .results-score { font-size: 3rem; }
+            .landing-decor { font-size: 24px; }
+        }
+    </style>
 </head>
 <body>
+    <div class="bg-orbs">
+        <div class="bg-orb"></div>
+        <div class="bg-orb"></div>
+        <div class="bg-orb"></div>
+    </div>
+
     <canvas id="confetti-canvas"></canvas>
 
     <div class="container">
         <!-- Landing Screen -->
         <div id="landing" class="screen active">
             <div class="landing-content">
+                <div class="landing-decor">
+                    <span>🎈</span><span>🎉</span><span>🥳</span><span>🎊</span><span>🎈</span>
+                </div>
                 <div class="cake-emoji">🎂</div>
                 <h1>How Well Do You Know<br><span class="highlight">Malkhaz</span>?</h1>
                 <p class="subtitle">It's my birthday and you're about to find out if you actually know me or have been faking it this whole time.</p>
-                <p class="question-count">20 questions. 1 correct answer each. No googling. No mercy.</p>
+                <p class="question-count">20 questions · 1 correct answer each · No googling · No mercy</p>
                 <div class="name-input-wrapper">
                     <input type="text" id="player-name" placeholder="Enter your name, brave soul..." maxlength="30">
                 </div>
@@ -38,12 +477,10 @@
                     <div id="progress-fill" class="progress-fill"></div>
                 </div>
             </div>
-
             <div id="question-card" class="question-card">
                 <h2 id="question-text"></h2>
                 <div id="options" class="options"></div>
             </div>
-
             <div id="feedback" class="feedback hidden">
                 <div id="feedback-icon" class="feedback-icon"></div>
                 <p id="feedback-text"></p>
@@ -68,8 +505,423 @@
         </div>
     </div>
 
-    <script src="questions.js"></script>
-    <script src="confetti.js"></script>
-    <script src="app.js"></script>
+<script>
+// ============ QUESTIONS ============
+const quizQuestions = [
+    {
+        question: "What's my actual zodiac sign?",
+        options: ["Leo", "Cancer", "Gemini", "Aries"],
+        correct: 1,
+        successMsg: "You remembered! I'm touched. Or concerned. Either way, correct!",
+        failMsg: "Do you even know when my birthday is? You're literally AT my birthday party right now."
+    },
+    {
+        question: "What do I do for a living?",
+        options: ["Professional overthinker", "Work in banking/fintech", "Instagram influencer", "I sell NFTs to my grandma"],
+        correct: 1,
+        successMsg: "Correct! Yes, banking. No, I can't get you a loan. Stop asking.",
+        failMsg: "We've talked about my job literally hundreds of times... or maybe you were just nodding?"
+    },
+    {
+        question: "How do I react when someone says 'it's a quick fix'?",
+        options: ["I believe them every time", "Eye twitch + deep sigh", "I start writing a 40-page spec", "I quit on the spot"],
+        correct: 2,
+        successMsg: "You know me well. 'Quick fix' is my trigger phrase. Right next to 'let's circle back.'",
+        failMsg: "If you knew me at all, you'd know there's no such thing as a 'quick fix' in my world."
+    },
+    {
+        question: "What's my go-to comfort food?",
+        options: ["Khinkali", "Pizza", "My own tears", "Whatever's in the fridge at 2am"],
+        correct: 0,
+        successMsg: "Khinkali supremacy! If you eat it wrong, we can't be friends. That's the rule.",
+        failMsg: "How dare you. Khinkali is the answer to everything. Heartbreak? Khinkali. Bad day? Khinkali."
+    },
+    {
+        question: "What time do I actually start being productive?",
+        options: ["6 AM like a psychopath", "Around 10-11 AM", "After lunch, maybe", "Bold of you to assume I'm ever productive"],
+        correct: 1,
+        successMsg: "Correct. Before 10 AM I'm just a decorative item with a coffee cup.",
+        failMsg: "Morning person? Me? The sun and I have an agreement — we don't bother each other before 10."
+    },
+    {
+        question: "How many browser tabs do I usually have open?",
+        options: ["A civilized 5-10", "20-30, organized chaos", "50+, my laptop hates me", "I use Internet Explorer with 1 tab"],
+        correct: 2,
+        successMsg: "My RAM is crying and so is my laptop fan. But I NEED all those tabs.",
+        failMsg: "50+ tabs is not a problem, it's a lifestyle. Each tab is a different version of me procrastinating."
+    },
+    {
+        question: "What's my hidden talent?",
+        options: ["I can sleep anywhere, anytime", "I can argue about anything for hours", "I can turn any task into a spreadsheet", "All of the above, honestly"],
+        correct: 3,
+        successMsg: "You know me too well. I'm a triple threat of napping, arguing, and spreadsheeting.",
+        failMsg: "The correct answer was ALL of them. I'm a man of many useless talents."
+    },
+    {
+        question: "What would I do if I won the lottery?",
+        options: ["Buy a private island", "Invest it all responsibly", "Still show up to work Monday and complain", "Build an app that nobody asked for"],
+        correct: 2,
+        successMsg: "Correct! I'd complain about traffic on Monday morning like nothing happened.",
+        failMsg: "You think money would stop me from complaining? That's the one thing I do for free."
+    },
+    {
+        question: "What's my most used phrase?",
+        options: ["'Let me think about it'", "'That's not in the spec'", "'I'll do it tomorrow'", "'It depends'"],
+        correct: 3,
+        successMsg: "'It depends' — the universal answer to everything. Works in tech, life, and relationships.",
+        failMsg: "The answer is ALWAYS 'it depends.' What's for dinner? It depends. Meaning of life? It depends."
+    },
+    {
+        question: "How do I handle stress?",
+        options: ["Meditation and yoga", "Aggressive reorganizing of my desk", "I don't handle it, it handles me", "I open a new Google Doc and make a plan"],
+        correct: 2,
+        successMsg: "Stress and I have a toxic relationship. It won't leave and I've stopped fighting it.",
+        failMsg: "Meditation? Me? I can't even sit still for 30 seconds without checking my phone."
+    },
+    {
+        question: "What's my biggest pet peeve?",
+        options: ["People who chew loudly", "Meetings that could've been emails", "When WiFi is slow", "People who say 'ASAP'"],
+        correct: 1,
+        successMsg: "THAT MEETING COULD HAVE BEEN AN EMAIL. I have this thought 47 times a week.",
+        failMsg: "While all of these annoy me, nothing quite hits like a 1-hour meeting to discuss... nothing."
+    },
+    {
+        question: "If I were a programming language, which one would I be?",
+        options: ["Python — clean and logical", "JavaScript — chaotic but gets the job done", "Java — verbose and corporate", "HTML — technically not even a language"],
+        correct: 1,
+        successMsg: "JavaScript. Messy, unpredictable, somehow everywhere, and people have opinions about me.",
+        failMsg: "I'm clearly JavaScript — undefined behavior but somehow the whole world runs on me."
+    },
+    {
+        question: "What's my relationship with mornings?",
+        options: ["I love waking up early!", "We have a restraining order", "I wake up angry and it takes 2 coffees to fix", "I'm technically nocturnal"],
+        correct: 2,
+        successMsg: "Two coffees minimum before I can form human sentences. Don't talk to me before that.",
+        failMsg: "Me and mornings? We're enemies. My alarm clock is the most hated object in my house."
+    },
+    {
+        question: "What's my karaoke song?",
+        options: ["Bohemian Rhapsody (full dramatic version)", "I refuse to do karaoke", "Something Georgian that'll make everyone cry", "I just rap over any beat"],
+        correct: 2,
+        successMsg: "A Georgian song that'll make everyone emotional even if they don't understand a word. That's the move.",
+        failMsg: "You think I'd pass up a chance to make everyone emotional with a Georgian classic? Never."
+    },
+    {
+        question: "How do I react to compliments?",
+        options: ["I say 'thank you' like a normal person", "Awkward deflection and subject change", "I compliment them back 10x harder", "Error 404: social skills not found"],
+        correct: 1,
+        successMsg: "Correct! 'Oh this shirt? It's old. Anyway, did you see the game?' — every time.",
+        failMsg: "Accept a compliment gracefully? In THIS economy? I'd rather change the subject to weather."
+    },
+    {
+        question: "What's my spirit animal?",
+        options: ["A cat (independent, judgy)", "A golden retriever (friendly, chaotic)", "A sloth (professional relaxer)", "A raccoon (nocturnal, eats trash, surprisingly smart)"],
+        correct: 3,
+        successMsg: "Raccoon energy. Awake at 3am, eating questionable food, but somehow surviving. That's me.",
+        failMsg: "I'm 100% raccoon. Up at weird hours, will fight for food, looks cute but is feral inside."
+    },
+    {
+        question: "What do I do when I can't sleep?",
+        options: ["Count sheep like a sane person", "Scroll through my phone for 3 hours", "Overthink every decision I've made since 2015", "Rearrange furniture at 2am"],
+        correct: 2,
+        successMsg: "At 3am: 'Remember that thing you said in 2017?' — my brain, every single night.",
+        failMsg: "My brain at night turns into an unsolicited documentary about my life choices. No off button."
+    },
+    {
+        question: "What's my love language?",
+        options: ["Sending memes at 1am", "Acts of sarcasm", "Sharing food (but not khinkali)", "Making fun of you (affectionately)"],
+        correct: 0,
+        successMsg: "If I send you a meme at 1am, that means I love you. That's the highest honor I can bestow.",
+        failMsg: "The meme at 1am IS the love language. If you're not receiving memes, we need to talk."
+    },
+    {
+        question: "What's my biggest flex?",
+        options: ["My cooking skills", "My ability to procrastinate and still deliver", "My music taste", "My extremely humble personality"],
+        correct: 1,
+        successMsg: "Deadline in 2 hours? That's when the magic happens. Panic is my productivity tool.",
+        failMsg: "I procrastinate like it's an Olympic sport and somehow still make it work. That's talent."
+    },
+    {
+        question: "What would the title of my autobiography be?",
+        options: ["'It Depends: A Memoir'", "'I'll Start Monday'", "'Google It: The Story of a Man Who Knew Nothing But Figured It Out'", "'404: Life Not Found'"],
+        correct: 0,
+        successMsg: "It Depends: A Memoir. Chapter 1: It Depends. Chapter 2: See Chapter 1. The End.",
+        failMsg: "The correct answer was 'It Depends.' Because what else would it be? ...it depends."
+    }
+];
+
+const successMessages = [
+    "Look at you, actually paying attention!",
+    "Someone's been studying! (Or stalking. Either way, correct.)",
+    "Nailed it! You might actually know me!",
+    "Correct! I'm starting to think we're actually friends!",
+    "YES! Finally someone gets me!",
+    "Right answer! You earned yourself an extra slice of cake!",
+    "Big brain energy right there!",
+    "You KNOW me know me!"
+];
+
+const failMessages = [
+    "Wrong! And here I thought we were close...",
+    "Nope! Have we even met? Seriously questioning our friendship.",
+    "WRONG. I'm not mad, just disappointed. Like my parents.",
+    "Incorrect! Maybe you're thinking of someone else?",
+    "That's... not even close. Do you need a minute?",
+    "Wrong answer! I'll remember this. At 3am. While overthinking.",
+    "NOPE. Our friendship just lost 10 XP.",
+    "Absolutely not! Were you even trying?"
+];
+
+// ============ CONFETTI ============
+class ConfettiManager {
+    constructor() {
+        this.canvas = document.getElementById('confetti-canvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.particles = [];
+        this.animating = false;
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+    }
+    resize() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+    }
+    createParticle(x, y) {
+        const colors = ['#7c3aed','#ec4899','#3b82f6','#10b981','#f59e0b','#ef4444','#a78bfa','#f472b6'];
+        return {
+            x: x || Math.random() * this.canvas.width,
+            y: y || -20,
+            size: Math.random() * 8 + 4,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            speedX: (Math.random() - 0.5) * 8,
+            speedY: Math.random() * 4 + 2,
+            rotation: Math.random() * 360,
+            rotationSpeed: (Math.random() - 0.5) * 10,
+            opacity: 1,
+            shape: Math.floor(Math.random() * 3)
+        };
+    }
+    burst(x, y, count = 80) {
+        for (let i = 0; i < count; i++) {
+            const p = this.createParticle(x, y);
+            p.speedX = (Math.random() - 0.5) * 16;
+            p.speedY = (Math.random() - 0.5) * 16 - 4;
+            this.particles.push(p);
+        }
+        if (!this.animating) this.animate();
+    }
+    rain(duration = 3000) {
+        const interval = setInterval(() => {
+            for (let i = 0; i < 5; i++) this.particles.push(this.createParticle());
+        }, 50);
+        setTimeout(() => clearInterval(interval), duration);
+        if (!this.animating) this.animate();
+    }
+    bigCelebration() {
+        this.rain(4000);
+        setTimeout(() => this.burst(this.canvas.width * 0.3, this.canvas.height * 0.3, 60), 500);
+        setTimeout(() => this.burst(this.canvas.width * 0.7, this.canvas.height * 0.3, 60), 1000);
+        setTimeout(() => this.burst(this.canvas.width * 0.5, this.canvas.height * 0.2, 100), 1500);
+    }
+    animate() {
+        this.animating = true;
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.particles.forEach((p, i) => {
+            p.x += p.speedX; p.y += p.speedY;
+            p.speedY += 0.15; p.speedX *= 0.99;
+            p.rotation += p.rotationSpeed; p.opacity -= 0.005;
+            if (p.opacity <= 0 || p.y > this.canvas.height + 20) { this.particles.splice(i, 1); return; }
+            this.ctx.save();
+            this.ctx.translate(p.x, p.y);
+            this.ctx.rotate((p.rotation * Math.PI) / 180);
+            this.ctx.globalAlpha = p.opacity;
+            this.ctx.fillStyle = p.color;
+            if (p.shape === 0) {
+                this.ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+            } else if (p.shape === 1) {
+                this.ctx.beginPath(); this.ctx.arc(0, 0, p.size/2, 0, Math.PI*2); this.ctx.fill();
+            } else {
+                this.ctx.beginPath(); this.ctx.moveTo(0, -p.size/2);
+                this.ctx.lineTo(p.size/2, p.size/2); this.ctx.lineTo(-p.size/2, p.size/2);
+                this.ctx.closePath(); this.ctx.fill();
+            }
+            this.ctx.restore();
+        });
+        if (this.particles.length > 0) requestAnimationFrame(() => this.animate());
+        else { this.animating = false; this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height); }
+    }
+}
+
+// ============ APP ============
+const confetti = new ConfettiManager();
+
+let currentQuestion = 0;
+let score = 0;
+let playerName = '';
+let answered = false;
+
+const screens = {
+    landing: document.getElementById('landing'),
+    quiz: document.getElementById('quiz'),
+    results: document.getElementById('results')
+};
+
+const el = {
+    playerName: document.getElementById('player-name'),
+    startBtn: document.getElementById('start-btn'),
+    questionNumber: document.getElementById('question-number'),
+    scoreDisplay: document.getElementById('score-display'),
+    progressFill: document.getElementById('progress-fill'),
+    questionCard: document.getElementById('question-card'),
+    questionText: document.getElementById('question-text'),
+    options: document.getElementById('options'),
+    feedback: document.getElementById('feedback'),
+    feedbackIcon: document.getElementById('feedback-icon'),
+    feedbackText: document.getElementById('feedback-text'),
+    nextBtn: document.getElementById('next-btn'),
+    resultsEmoji: document.getElementById('results-emoji'),
+    resultsTitle: document.getElementById('results-title'),
+    resultsScore: document.getElementById('results-score'),
+    resultsMessage: document.getElementById('results-message'),
+    resultsBarFill: document.getElementById('results-bar-fill'),
+    restartBtn: document.getElementById('restart-btn')
+};
+
+el.playerName.addEventListener('input', () => {
+    el.startBtn.disabled = el.playerName.value.trim() === '';
+});
+el.playerName.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter' && el.playerName.value.trim()) startQuiz();
+});
+el.startBtn.addEventListener('click', startQuiz);
+el.nextBtn.addEventListener('click', nextQuestion);
+el.restartBtn.addEventListener('click', restartQuiz);
+
+function showScreen(name) {
+    Object.values(screens).forEach(s => s.classList.remove('active'));
+    screens[name].classList.add('active');
+}
+
+function startQuiz() {
+    playerName = el.playerName.value.trim();
+    if (!playerName) return;
+    currentQuestion = 0; score = 0; answered = false;
+    showScreen('quiz');
+    loadQuestion();
+}
+
+function loadQuestion() {
+    answered = false;
+    const q = quizQuestions[currentQuestion];
+    const total = quizQuestions.length;
+
+    el.questionNumber.textContent = `${currentQuestion + 1}/${total}`;
+    el.scoreDisplay.textContent = `Score: ${score}`;
+    el.progressFill.style.width = `${(currentQuestion / total) * 100}%`;
+    el.questionText.textContent = q.question;
+    el.options.innerHTML = '';
+    el.feedback.classList.add('hidden');
+
+    const letters = ['A','B','C','D'];
+    q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerHTML = `<span class="option-letter">${letters[i]}</span><span>${opt}</span>`;
+        btn.addEventListener('click', () => selectAnswer(i));
+        el.options.appendChild(btn);
+    });
+
+    el.questionCard.style.animation = 'none';
+    el.questionCard.offsetHeight;
+    el.questionCard.style.animation = 'slideIn 0.4s cubic-bezier(0.22,1,0.36,1)';
+}
+
+function selectAnswer(index) {
+    if (answered) return;
+    answered = true;
+
+    const q = quizQuestions[currentQuestion];
+    const buttons = el.options.querySelectorAll('.option-btn');
+    const isCorrect = index === q.correct;
+
+    buttons.forEach(btn => btn.disabled = true);
+    buttons[q.correct].classList.add('correct');
+
+    if (isCorrect) {
+        score++;
+        el.scoreDisplay.textContent = `Score: ${score}`;
+        const msg = successMessages[Math.floor(Math.random() * successMessages.length)];
+        el.feedbackIcon.textContent = '🎉';
+        el.feedbackText.textContent = q.successMsg || msg;
+        el.feedback.className = 'feedback success';
+        confetti.burst(window.innerWidth / 2, window.innerHeight / 2, 40);
+    } else {
+        buttons[index].classList.add('wrong');
+        const msg = failMessages[Math.floor(Math.random() * failMessages.length)];
+        el.feedbackIcon.textContent = '💀';
+        el.feedbackText.textContent = q.failMsg || msg;
+        el.feedback.className = 'feedback error';
+    }
+
+    el.nextBtn.textContent = currentQuestion === quizQuestions.length - 1 ? 'See Results' : 'Next Question';
+}
+
+function nextQuestion() {
+    currentQuestion++;
+    if (currentQuestion >= quizQuestions.length) showResults();
+    else loadQuestion();
+}
+
+function showResults() {
+    showScreen('results');
+    const total = quizQuestions.length;
+    const pct = Math.round((score / total) * 100);
+    el.resultsScore.textContent = `${score} / ${total}`;
+
+    let emoji, title, message, barColor;
+    if (pct === 100) {
+        emoji = '👑'; title = `${playerName}, you're my soulmate!`;
+        message = "Perfect score! You either know me better than I know myself, or you're secretly me from a parallel universe. Either way, you get all the cake.";
+        barColor = 'linear-gradient(90deg, #10b981, #34d399)';
+        confetti.bigCelebration();
+    } else if (pct >= 80) {
+        emoji = '🏆'; title = `${playerName}, we're basically besties!`;
+        message = "Almost perfect! You actually pay attention when I talk. That's rare and I appreciate you. Extra cake for you.";
+        barColor = 'linear-gradient(90deg, #10b981, #a78bfa)';
+        confetti.rain(3000);
+    } else if (pct >= 60) {
+        emoji = '😎'; title = `Not bad, ${playerName}!`;
+        message = "You know me decently well! We're solidly in 'real friend' territory. You've earned a normal-sized slice of cake.";
+        barColor = 'linear-gradient(90deg, #3b82f6, #a78bfa)';
+        confetti.burst(window.innerWidth/2, window.innerHeight/2, 30);
+    } else if (pct >= 40) {
+        emoji = '🤨'; title = `Hmm, ${playerName}...`;
+        message = "You know some things about me, but let's be honest — half of those were lucky guesses. Small slice of cake for you. Very small.";
+        barColor = 'linear-gradient(90deg, #f59e0b, #ef4444)';
+    } else if (pct >= 20) {
+        emoji = '😬'; title = `${playerName}, do we even know each other?`;
+        message = "This is concerning. We've spent time together and THIS is what you know? I'm going to need a moment. No cake.";
+        barColor = 'linear-gradient(90deg, #ef4444, #dc2626)';
+    } else {
+        emoji = '💀'; title = `${playerName}... who even invited you?`;
+        message = "Zero to almost zero correct. I'm not mad, I'm just... actually, no, I'm mad. You owe ME a birthday present for this performance.";
+        barColor = 'linear-gradient(90deg, #6b7280, #374151)';
+    }
+
+    el.resultsEmoji.textContent = emoji;
+    el.resultsTitle.textContent = title;
+    el.resultsMessage.textContent = message;
+    el.resultsBarFill.style.background = barColor;
+    setTimeout(() => { el.resultsBarFill.style.width = `${pct}%`; }, 300);
+}
+
+function restartQuiz() {
+    currentQuestion = 0; score = 0; answered = false;
+    showScreen('landing');
+    el.playerName.value = '';
+    el.startBtn.disabled = true;
+    el.resultsBarFill.style.width = '0%';
+}
+</script>
 </body>
 </html>
